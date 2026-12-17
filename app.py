@@ -13,9 +13,6 @@ from transformers import (
     AutoModelForAudioClassification
 )
 
-# --------------------------------------------------
-# PAGE CONFIGURATION
-# --------------------------------------------------
 
 st.set_page_config(
     page_title="Deep Fake Audio Detection",
@@ -23,9 +20,6 @@ st.set_page_config(
     layout="wide"
 )
 
-# --------------------------------------------------
-# CUSTOM CSS
-# --------------------------------------------------
 
 st.markdown("""
 <style>
@@ -66,9 +60,6 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
-# --------------------------------------------------
-# MODEL CONFIGURATION
-# --------------------------------------------------
 
 MODEL_ID = "ArshadPerampalli/best_model_wav2vec"
 
@@ -77,9 +68,6 @@ DEVICE = torch.device(
 )
 
 
-# --------------------------------------------------
-# LOAD MODEL FROM HUGGING FACE
-# --------------------------------------------------
 
 @st.cache_resource
 def load_model():
@@ -98,32 +86,29 @@ def load_model():
     return feature_extractor, model
 
 
-# --------------------------------------------------
-# AUDIO PROCESSING
-# --------------------------------------------------
 
 def process_audio(uploaded_file):
 
     audio_bytes = uploaded_file.getvalue()
 
-    # Read audio file
+   
     audio, sample_rate = sf.read(
         io.BytesIO(audio_bytes),
         dtype="float32"
     )
 
-    # Convert stereo to mono
+   
     if audio.ndim > 1:
         audio = np.mean(audio, axis=1)
 
-    # Check empty audio
+    
     if len(audio) == 0:
         raise ValueError("The uploaded audio file is empty.")
 
     if sample_rate <= 0:
         raise ValueError("Invalid audio sample rate.")
 
-    # Resample to 16 kHz
+   
     if sample_rate != 16000:
 
         common = gcd(int(sample_rate), 16000)
@@ -134,7 +119,7 @@ def process_audio(uploaded_file):
             int(sample_rate) // common
         ).astype(np.float32)
 
-    # Match the original one-second model input
+    
     target_length = 16000
 
     if len(audio) > target_length:
@@ -149,9 +134,7 @@ def process_audio(uploaded_file):
     return audio
 
 
-# --------------------------------------------------
-# PLOT AUDIO SPECTROGRAM
-# --------------------------------------------------
+
 
 def show_spectrogram(audio):
 
@@ -181,9 +164,7 @@ def show_spectrogram(audio):
     plt.close(fig)
 
 
-# --------------------------------------------------
-# PREDICTION
-# --------------------------------------------------
+
 
 def predict_audio(audio, feature_extractor, model):
 
@@ -216,7 +197,7 @@ def predict_audio(audio, feature_extractor, model):
         probabilities[predicted_class].item()
     ) * 100
 
-    # Label mapping based on your training setup
+    
     labels = {
         0: "Fake",
         1: "Real"
@@ -230,9 +211,7 @@ def predict_audio(audio, feature_extractor, model):
     return prediction, confidence, probabilities.cpu().numpy()
 
 
-# --------------------------------------------------
-# MAIN APPLICATION
-# --------------------------------------------------
+
 
 st.markdown(
     '<div class="main-title">🎧 Deep Fake Audio Detection</div>',
@@ -250,9 +229,7 @@ st.markdown(
 st.divider()
 
 
-# --------------------------------------------------
-# LOAD MODEL
-# --------------------------------------------------
+
 
 try:
 
@@ -269,24 +246,37 @@ except Exception as e:
     st.stop()
 
 
-# --------------------------------------------------
-# FILE UPLOAD
-# --------------------------------------------------
 
-uploaded_file = st.file_uploader(
-    "Upload WAV Audio",
-    type=["wav"]
+
+
+audio_option = st.radio(
+    "Choose Audio Input",
+    ["Upload Audio File", "Record Audio"],
+    horizontal=True
 )
+
+uploaded_file = None
+
+if audio_option == "Upload Audio File":
+
+    uploaded_file = st.file_uploader(
+        "Upload WAV Audio",
+        type=["wav"]
+    )
+
+else:
+
+    uploaded_file = st.audio_input(
+        "Click to record your voice"
+    )
+
 
 
 if uploaded_file is not None:
 
-    st.subheader("Uploaded Audio")
+    st.subheader("Audio Preview")
 
-    st.audio(
-        uploaded_file,
-        format="audio/wav"
-    )
+    st.audio(uploaded_file)
 
     try:
 
@@ -300,9 +290,49 @@ if uploaded_file is not None:
 
         show_spectrogram(audio)
 
-        # ------------------------------------------
-        # PREDICTION
-        # ------------------------------------------
+        with st.spinner("Detecting Fake or Real audio..."):
+
+            prediction, confidence, probabilities = predict_audio(
+                audio,
+                feature_extractor,
+                model
+            )
+
+        st.subheader("Detection Result")
+
+        if prediction == "Fake":
+
+            st.markdown(
+                '<div class="result-box fake">'
+                'FAKE AUDIO DETECTED'
+                '</div>',
+                unsafe_allow_html=True
+            )
+
+        elif prediction == "Real":
+
+            st.markdown(
+                '<div class="result-box real">'
+                'REAL AUDIO DETECTED'
+                '</div>',
+                unsafe_allow_html=True
+            )
+
+        else:
+
+            st.warning(f"Predicted class: {prediction}")
+
+        st.metric(
+            label="Prediction Confidence",
+            value=f"{confidence:.2f}%"
+        )
+
+    except Exception as e:
+
+        st.error(f"Audio processing failed: {e}")
+
+
+        
 
         with st.spinner("Detecting Fake or Real audio..."):
 
@@ -347,10 +377,6 @@ if uploaded_file is not None:
 
         st.error(f"Audio processing failed: {e}")
 
-
-# --------------------------------------------------
-# FOOTER
-# --------------------------------------------------
 
 st.divider()
 
