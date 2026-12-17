@@ -3,7 +3,7 @@
 A machine learning project for detecting deepfake (AI-synthesized) audio vs. real audio using deep learning models and pre-trained transformers.
 This project implements multiple approaches to classify audio as either fake (AI-generated) or real (authentic). It leverages both custom CNN-based models and state-of-the-art pre-trained transformer models like Wav2Vec2.
 
-🔗 Live Demo  **[Deepfake Audio Detection – Live Application](https://heartdiseaseprediction123a.streamlit.app/)**
+🔗 Live Demo  **[Deepfake Audio Detection – Live Application](https://deepfakeaudiodetection-4vk9dbsqzj3zxrn7jons35.streamlit.app/)**
 
 ## Features
 
